@@ -1,0 +1,2393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Runway Alignment Guidance System | Mini ILS</title>
+
+<style>
+:root{
+    --bg:#07111f;
+    --panel:#0d1b2e;
+    --panel2:#10243b;
+    --border:#1f3b5b;
+    --text:#e8f1ff;
+    --muted:#8fa6c1;
+    --green:#25e39a;
+    --red:#ff5570;
+    --amber:#ffbf47;
+    --blue:#45a3ff;
+    --cyan:#39d8ff;
+    --purple:#a678ff;
+}
+
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    background:
+        radial-gradient(circle at 10% 10%,rgba(69,163,255,.12),transparent 25%),
+        radial-gradient(circle at 90% 20%,rgba(37,227,154,.08),transparent 25%),
+        var(--bg);
+    color:var(--text);
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+header{
+    padding:22px 30px;
+    border-bottom:1px solid var(--border);
+    background:rgba(7,17,31,.92);
+    position:sticky;
+    top:0;
+    z-index:20;
+    backdrop-filter:blur(12px);
+}
+
+.header-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:20px;
+}
+
+.logo-area{
+    display:flex;
+    align-items:center;
+    gap:14px;
+}
+
+.logo{
+    width:48px;
+    height:48px;
+    border:2px solid var(--cyan);
+    border-radius:12px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:22px;
+    color:var(--cyan);
+    box-shadow:0 0 20px rgba(57,216,255,.2);
+}
+
+h1{
+    margin:0;
+    font-size:22px;
+    letter-spacing:.5px;
+}
+
+.subtitle{
+    color:var(--muted);
+    font-size:12px;
+    margin-top:4px;
+}
+
+.system-status{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    color:var(--green);
+    font-size:13px;
+}
+
+.status-dot{
+    width:9px;
+    height:9px;
+    border-radius:50%;
+    background:var(--green);
+    box-shadow:0 0 12px var(--green);
+}
+
+.container{
+    max-width:1500px;
+    margin:auto;
+    padding:24px;
+}
+
+.filters{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:12px;
+    margin-bottom:20px;
+}
+
+.filter{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:11px 13px;
+}
+
+.filter label{
+    display:block;
+    color:var(--muted);
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    margin-bottom:6px;
+}
+
+select{
+    width:100%;
+    background:#091626;
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:9px;
+    border-radius:7px;
+    outline:none;
+}
+
+.dashboard{
+    display:grid;
+    grid-template-columns:repeat(12,1fr);
+    gap:16px;
+}
+
+.card{
+    background:linear-gradient(145deg,var(--panel),#091728);
+    border:1px solid var(--border);
+    border-radius:13px;
+    padding:18px;
+    box-shadow:0 8px 30px rgba(0,0,0,.15);
+}
+
+.card-title{
+    font-size:11px;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:1.3px;
+    margin-bottom:14px;
+}
+
+.overview{
+    grid-column:span 3;
+}
+
+.big-value{
+    font-size:31px;
+    font-weight:700;
+    margin:5px 0;
+}
+
+.small{
+    color:var(--muted);
+    font-size:12px;
+}
+
+.green{
+    color:var(--green);
+}
+
+.red{
+    color:var(--red);
+}
+
+.amber{
+    color:var(--amber);
+}
+
+.blue{
+    color:var(--blue);
+}
+
+.cyan{
+    color:var(--cyan);
+}
+
+.node-grid{
+    grid-column:span 12;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:16px;
+}
+
+.node-card{
+    position:relative;
+    overflow:hidden;
+}
+
+.node-card::before{
+    content:"";
+    position:absolute;
+    left:0;
+    top:0;
+    width:4px;
+    height:100%;
+    background:var(--blue);
+}
+
+.node-card.center::before{
+    background:var(--green);
+}
+
+.node-card.right::before{
+    background:var(--red);
+}
+
+.node-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.node-name{
+    font-size:19px;
+    font-weight:bold;
+}
+
+.node-online{
+    font-size:10px;
+    padding:5px 8px;
+    border-radius:20px;
+    background:rgba(37,227,154,.12);
+    color:var(--green);
+    border:1px solid rgba(37,227,154,.25);
+}
+
+.rssi{
+    font-size:34px;
+    font-weight:bold;
+    margin:15px 0 5px;
+}
+
+.signal-bar{
+    height:7px;
+    background:#07111f;
+    border-radius:20px;
+    overflow:hidden;
+    margin:8px 0 15px;
+}
+
+.signal-fill{
+    height:100%;
+    border-radius:20px;
+    background:linear-gradient(90deg,var(--red),var(--amber),var(--green));
+    transition:width .5s;
+}
+
+.node-stats{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:8px;
+}
+
+.stat{
+    background:rgba(255,255,255,.025);
+    padding:9px;
+    border-radius:7px;
+}
+
+.stat-label{
+    color:var(--muted);
+    font-size:10px;
+}
+
+.stat-value{
+    font-size:14px;
+    font-weight:bold;
+    margin-top:3px;
+}
+
+.alignment{
+    grid-column:span 5;
+}
+
+.alignment-box{
+    min-height:250px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+}
+
+.alignment-indicator{
+    width:180px;
+    height:180px;
+    border-radius:50%;
+    border:2px solid var(--border);
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+        radial-gradient(circle,#102b43 0%,#0b1a2c 65%,#07111f 100%);
+}
+
+.alignment-indicator::before{
+    content:"";
+    position:absolute;
+    width:2px;
+    height:150px;
+    background:rgba(255,255,255,.15);
+}
+
+.alignment-indicator::after{
+    content:"";
+    position:absolute;
+    width:150px;
+    height:2px;
+    background:rgba(255,255,255,.15);
+}
+
+.aircraft{
+    width:22px;
+    height:22px;
+    border-radius:50%;
+    background:var(--green);
+    box-shadow:0 0 25px var(--green);
+    z-index:3;
+    position:absolute;
+    transition:.6s;
+}
+
+.alignment-text{
+    margin-top:18px;
+    font-size:22px;
+    font-weight:bold;
+}
+
+.alignment-sub{
+    color:var(--muted);
+    margin-top:5px;
+    font-size:12px;
+}
+
+.chart-card{
+    grid-column:span 7;
+}
+
+canvas{
+    width:100%;
+    height:290px;
+    display:block;
+}
+
+.fingerprint{
+    grid-column:span 4;
+}
+
+.fingerprint-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:8px;
+}
+
+.fingerprint-node{
+    text-align:center;
+    background:#081625;
+    padding:14px 5px;
+    border-radius:9px;
+}
+
+.fingerprint-value{
+    font-size:20px;
+    font-weight:bold;
+    margin-top:6px;
+}
+
+.fingerprint-label{
+    font-size:9px;
+    color:var(--muted);
+}
+
+.angle-card{
+    grid-column:span 4;
+}
+
+.angle-layout{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:10px;
+}
+
+.angle{
+    background:#081625;
+    padding:13px;
+    border-radius:8px;
+}
+
+.angle-name{
+    color:var(--muted);
+    font-size:10px;
+}
+
+.angle-value{
+    font-size:24px;
+    margin-top:5px;
+    font-weight:bold;
+}
+
+.runway{
+    grid-column:span 4;
+}
+
+.runway-map{
+    height:290px;
+    position:relative;
+    background:
+        linear-gradient(90deg,
+        transparent 49%,
+        rgba(255,255,255,.16) 49.5%,
+        rgba(255,255,255,.16) 50.5%,
+        transparent 51%);
+    overflow:hidden;
+    border-radius:10px;
+}
+
+.runway-surface{
+    position:absolute;
+    width:44%;
+    height:100%;
+    left:28%;
+    background:#182b40;
+    border-left:2px solid #536b83;
+    border-right:2px solid #536b83;
+}
+
+.centerline{
+    position:absolute;
+    left:50%;
+    top:0;
+    width:3px;
+    height:100%;
+    transform:translateX(-50%);
+    background:repeating-linear-gradient(
+        to bottom,
+        #fff 0,
+        #fff 22px,
+        transparent 22px,
+        transparent 42px
+    );
+}
+
+.node-point{
+    position:absolute;
+    width:14px;
+    height:14px;
+    border-radius:50%;
+    transform:translate(-50%,-50%);
+    z-index:4;
+}
+
+.left-point{
+    left:35%;
+    top:85%;
+    background:var(--blue);
+    box-shadow:0 0 15px var(--blue);
+}
+
+.center-point{
+    left:50%;
+    top:85%;
+    background:var(--green);
+    box-shadow:0 0 15px var(--green);
+}
+
+.right-point{
+    left:65%;
+    top:85%;
+    background:var(--red);
+    box-shadow:0 0 15px var(--red);
+}
+
+.aircraft-map{
+    position:absolute;
+    width:20px;
+    height:20px;
+    border-radius:50%;
+    background:var(--amber);
+    box-shadow:0 0 20px var(--amber);
+    transform:translate(-50%,-50%);
+    z-index:5;
+    transition:.8s;
+}
+
+.map-label{
+    position:absolute;
+    font-size:9px;
+    color:var(--muted);
+}
+
+.live-log{
+    grid-column:span 8;
+}
+
+.log{
+    height:300px;
+    overflow:auto;
+    font-family:Consolas,monospace;
+    font-size:11px;
+}
+
+.log-row{
+    display:grid;
+    grid-template-columns:80px 80px 1fr 80px;
+    gap:10px;
+    padding:8px 5px;
+    border-bottom:1px solid rgba(255,255,255,.04);
+}
+
+.log-time{
+    color:var(--muted);
+}
+
+.log-node{
+    color:var(--cyan);
+}
+
+.log-message{
+    color:#dce9f7;
+}
+
+.log-status{
+    text-align:right;
+}
+
+.agreement{
+    grid-column:span 4;
+}
+
+.agreement-score{
+    font-size:45px;
+    font-weight:bold;
+    text-align:center;
+    margin:25px 0;
+}
+
+.progress{
+    height:10px;
+    background:#07111f;
+    border-radius:20px;
+    overflow:hidden;
+}
+
+.progress-fill{
+    height:100%;
+    background:var(--green);
+    transition:.5s;
+}
+
+footer{
+    padding:25px;
+    text-align:center;
+    color:#66809d;
+    font-size:11px;
+}
+
+.live-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    border:1px solid rgba(37,227,154,.3);
+    background:rgba(37,227,154,.07);
+    color:var(--green);
+    padding:6px 10px;
+    border-radius:20px;
+    font-size:10px;
+}
+
+.toggle{
+    display:flex;
+    align-items:center;
+    gap:8px;
+}
+
+.toggle input{
+    accent-color:var(--green);
+}
+
+@media(max-width:1000px){
+
+    .filters{
+        grid-template-columns:repeat(2,1fr);
+    }
+
+    .overview,
+    .chart-card,
+    .alignment,
+    .fingerprint,
+    .angle-card,
+    .runway,
+    .live-log,
+    .agreement{
+        grid-column:span 12;
+    }
+
+    .node-grid{
+        grid-template-columns:1fr;
+    }
+}
+
+@media(max-width:600px){
+
+    .container{
+        padding:12px;
+    }
+
+    .filters{
+        grid-template-columns:1fr;
+    }
+
+    .header-row{
+        align-items:flex-start;
+        flex-direction:column;
+    }
+
+    .node-grid{
+        grid-template-columns:1fr;
+    }
+
+    .log-row{
+        grid-template-columns:65px 65px 1fr;
+    }
+
+    .log-status{
+        display:none;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+
+<div class="header-row">
+
+<div class="logo-area">
+
+<div class="logo">ILS</div>
+
+<div>
+<h1>Runway Alignment Guidance System</h1>
+<div class="subtitle">
+3-Node ESP32 Mini ILS Simulation • RSSI Fingerprinting • Runway Guidance
+</div>
+</div>
+
+</div>
+
+<div class="system-status">
+<span class="status-dot"></span>
+SYSTEM ONLINE
+</div>
+
+</div>
+
+</header>
+
+
+<div class="container">
+
+<!-- FILTER SECTION -->
+
+<div class="filters">
+
+<div class="filter">
+
+<label>Meridian Reference</label>
+
+<select id="meridianFilter" onchange="applyFilters()">
+<option value="all">All Meridians</option>
+<option value="000">000° / North</option>
+<option value="090">090° / East</option>
+<option value="180">180° / South</option>
+<option value="270">270° / West</option>
+</select>
+
+</div>
+
+
+<div class="filter">
+
+<label>Runway Alignment</label>
+
+<select id="alignmentFilter" onchange="applyFilters()">
+<option value="all">All Alignment</option>
+<option value="center">ON CENTERLINE</option>
+<option value="left">LEFT DRIFT</option>
+<option value="right">RIGHT DRIFT</option>
+</select>
+
+</div>
+
+
+<div class="filter">
+
+<label>RSSI Fingerprinting</label>
+
+<select id="rssiFilter" onchange="applyFilters()">
+<option value="all">All RSSI</option>
+<option value="strong">Strong Signal</option>
+<option value="medium">Medium Signal</option>
+<option value="weak">Weak Signal</option>
+</select>
+
+</div>
+
+
+<div class="filter">
+
+<label>Node Filter</label>
+
+<select id="nodeFilter" onchange="applyFilters()">
+<option value="all">ALL 3 NODES</option>
+<option value="left">LEFT NODE</option>
+<option value="center">CENTER NODE</option>
+<option value="right">RIGHT NODE</option>
+</select>
+
+</div>
+
+
+<div class="filter">
+
+<label>Simulation</label>
+
+<div class="toggle">
+
+<input type="checkbox" id="simulationToggle" checked>
+
+<span class="live-pill">LIVE SIMULATION</span>
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- DASHBOARD -->
+
+<div class="dashboard">
+
+
+<!-- OVERVIEW -->
+
+<div class="card overview">
+
+<div class="card-title">Current Alignment</div>
+
+<div id="alignmentValue" class="big-value green">
+ON CENTERLINE
+</div>
+
+<div class="small">
+Aircraft Guidance Decision
+</div>
+
+<br>
+
+<div class="small">Lateral Error</div>
+
+<div id="lateralError" class="big-value">
+0.8°
+</div>
+
+</div>
+
+
+<div class="card overview">
+
+<div class="card-title">Aircraft RSSI</div>
+
+<div id="avgRSSI" class="big-value cyan">
+-57 dBm
+</div>
+
+<div class="small">
+3-node averaged signal
+</div>
+
+<br>
+
+<div class="small">Signal Confidence</div>
+
+<div id="confidence" class="big-value green">
+94%
+</div>
+
+</div>
+
+
+<div class="card overview">
+
+<div class="card-title">Heading</div>
+
+<div id="headingValue" class="big-value">
+002°
+</div>
+
+<div class="small">
+Relative runway heading
+</div>
+
+<br>
+
+<div class="small">Meridian</div>
+
+<div id="meridianValue" class="big-value blue">
+000°
+</div>
+
+</div>
+
+
+<div class="card overview">
+
+<div class="card-title">Node Agreement</div>
+
+<div id="nodeAgreement" class="big-value green">
+3 / 3
+</div>
+
+<div class="small">
+ESP32 nodes agreeing
+</div>
+
+<br>
+
+<div class="small">Last update</div>
+
+<div id="lastUpdate" class="big-value">
+--:--
+</div>
+
+</div>
+
+
+<!-- NODE CARDS -->
+
+<div class="node-grid">
+
+<!-- LEFT NODE -->
+
+<div class="card node-card left">
+
+<div class="node-header">
+
+<div class="node-name">LEFT NODE</div>
+
+<div class="node-online">
+● ONLINE
+</div>
+
+</div>
+
+<div class="small">
+ESP32-L • Runway Left Sensor
+</div>
+
+<div id="leftRSSI" class="rssi blue">
+-61 dBm
+</div>
+
+<div class="signal-bar">
+<div id="leftBar" class="signal-fill" style="width:70%"></div>
+</div>
+
+<div class="node-stats">
+
+<div class="stat">
+<div class="stat-label">ANGLE</div>
+<div id="leftAngle" class="stat-value">-4.2°</div>
+</div>
+
+<div class="stat">
+<div class="stat-label">DISTANCE</div>
+<div id="leftDistance" class="stat-value">82 m</div>
+</div>
+
+<div class="stat">
+<div class="stat-label">CHANNEL</div>
+<div class="stat-value">WiFi CH 6</div>
+</div>
+
+<div class="stat">
+<div class="stat-label">LATENCY</div>
+<div id="leftLatency" class="stat-value">18 ms</div>
+</div>
+
+</div>
+
+</div>
+
+
+<!-- CENTER NODE -->
+
+<div class="card node-card center">
+
+<div class="node-header">
+
+<div class="node-name">CENTER NODE</div>
+
+<div class="node-online">
+● ONLINE
+</div>
+
+</div>
+
+<div class="small">
+ESP32-C • Runway Guidance Controller
+</div>
+
+<div id="centerRSSI" class="rssi green">
+-57 dBm
+</div>
+
+<div class="signal-bar">
+<div id="centerBar" class="signal-fill" style="width:78%"></div>
+</div>
+
+<div class="node-stats">
+
+<div class="stat">
+<div class="stat-label">ANGLE</div>
+<div id="centerAngle" class="stat-value">0.8°</div>
+</div>
+
+<div class="stat">
+<div class="stat-label">DISTANCE</div>
+<div id="centerDistance" class="stat-value">79 m</div>
+</div>
+
+<div class="stat">
+<div class="stat-label">BUZZER</div>
+<div id="buzzerState" class="stat-value green">READY</div>
+</div>
+
+<div class="stat">
+<div class="stat-label">LATENCY</div>
+<div id="centerLatency" class="stat-value">15 ms</div>
+</div>
+
+</div>
+
+</div>
+
+
+<!-- RIGHT NODE -->
+
+<div class="card node-card right">
+
+<div class="node-header">
+
+<div class="node-name">RIGHT NODE</div>
+
+<div class="node-online">
+● ONLINE
+</div>
+
+</div>
+
+<div class="small">
+ESP32-R • Runway Right Sensor
+</div>
+
+<div id="rightRSSI" class="rssi red">
+-65 dBm
+</div>
+
+<div class="signal-bar">
+<div id="rightBar" class="signal-fill" style="width:60%"></div>
+</div>
+
+<div class="node-stats">
+
+<div class="stat">
+<div class="stat-label">ANGLE</div>
+<div id="rightAngle" class="stat-value">5.1°</div>
+</div>
+
+<div class="stat">
+<div class="stat-label">DISTANCE</div>
+<div id="rightDistance" class="stat-value">86 m</div>
+</div>
+
+<div class="stat">
+<div class="stat-label">CHANNEL</div>
+<div class="stat-value">WiFi CH 6</div>
+</div>
+
+<div class="stat">
+<div class="stat-label">LATENCY</div>
+<div id="rightLatency" class="stat-value">21 ms</div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- ALIGNMENT INDICATOR -->
+
+<div class="card alignment">
+
+<div class="card-title">
+ILS Localizer Alignment
+</div>
+
+<div class="alignment-box">
+
+<div class="alignment-indicator">
+
+<div id="aircraftIndicator" class="aircraft"></div>
+
+</div>
+
+<div id="alignmentText" class="alignment-text green">
+ON CENTERLINE
+</div>
+
+<div id="alignmentSub" class="alignment-sub">
+Stable runway approach
+</div>
+
+</div>
+
+</div>
+
+
+<!-- GRAPH -->
+
+<div class="card chart-card">
+
+<div class="card-title">
+
+RSSI Fingerprint Graph
+
+<span style="float:right">
+<span class="live-pill">● LIVE</span>
+</span>
+
+</div>
+
+<canvas id="rssiChart"></canvas>
+
+</div>
+
+
+<!-- RSSI FINGERPRINT -->
+
+<div class="card fingerprint">
+
+<div class="card-title">
+RSSI Fingerprinting
+</div>
+
+<div class="fingerprint-grid">
+
+<div class="fingerprint-node">
+
+<div class="fingerprint-label">LEFT</div>
+
+<div id="fpLeft" class="fingerprint-value blue">
+-61
+</div>
+
+<div class="fingerprint-label">dBm</div>
+
+</div>
+
+
+<div class="fingerprint-node">
+
+<div class="fingerprint-label">CENTER</div>
+
+<div id="fpCenter" class="fingerprint-value green">
+-57
+</div>
+
+<div class="fingerprint-label">dBm</div>
+
+</div>
+
+
+<div class="fingerprint-node">
+
+<div class="fingerprint-label">RIGHT</div>
+
+<div id="fpRight" class="fingerprint-value red">
+-65
+</div>
+
+<div class="fingerprint-label">dBm</div>
+
+</div>
+
+</div>
+
+<br>
+
+<div class="small">
+Fingerprint Pattern
+</div>
+
+<div id="fingerprintPattern"
+style="font-size:17px;font-weight:bold;margin-top:8px;">
+CENTER DOMINANT
+</div>
+
+<br>
+
+<div class="small">
+RSSI Difference
+</div>
+
+<div id="rssiDifference"
+style="font-size:20px;font-weight:bold;margin-top:5px;">
+8 dB
+</div>
+
+</div>
+
+
+<!-- ANGLES -->
+
+<div class="card angle-card">
+
+<div class="card-title">
+Guidance Angles
+</div>
+
+<div class="angle-layout">
+
+<div class="angle">
+
+<div class="angle-name">
+LOCALIZER ANGLE
+</div>
+
+<div id="localizerAngle" class="angle-value green">
++0.8°
+</div>
+
+</div>
+
+
+<div class="angle">
+
+<div class="angle-name">
+LATERAL ERROR
+</div>
+
+<div id="angleLateral" class="angle-value">
+0.8°
+</div>
+
+</div>
+
+
+<div class="angle">
+
+<div class="angle-name">
+RUNWAY HEADING
+</div>
+
+<div id="runwayHeading" class="angle-value blue">
+002°
+</div>
+
+</div>
+
+
+<div class="angle">
+
+<div class="angle-name">
+MERIDIAN OFFSET
+</div>
+
+<div id="meridianOffset" class="angle-value amber">
++2°
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+<!-- RUNWAY MAP -->
+
+<div class="card runway">
+
+<div class="card-title">
+Runway Node Geometry
+</div>
+
+<div class="runway-map">
+
+<div class="runway-surface"></div>
+
+<div class="centerline"></div>
+
+<div class="node-point left-point"></div>
+<div class="node-point center-point"></div>
+<div class="node-point right-point"></div>
+
+<div id="aircraftMap" class="aircraft-map"
+style="left:50%;top:25%;"></div>
+
+<div class="map-label" style="left:29%;bottom:7%;">
+LEFT
+</div>
+
+<div class="map-label" style="left:47%;bottom:7%;">
+CENTER
+</div>
+
+<div class="map-label" style="left:61%;bottom:7%;">
+RIGHT
+</div>
+
+</div>
+
+</div>
+
+
+<!-- LIVE LOG -->
+
+<div class="card live-log">
+
+<div class="card-title">
+Live System Log
+</div>
+
+<div id="log" class="log"></div>
+
+</div>
+
+
+<!-- AGREEMENT -->
+
+<div class="card agreement">
+
+<div class="card-title">
+3-Node Decision Agreement
+</div>
+
+<div id="agreementScore"
+class="agreement-score green">
+96%
+</div>
+
+<div class="progress">
+
+<div id="agreementProgress"
+class="progress-fill"
+style="width:96%">
+</div>
+
+</div>
+
+<br>
+
+<div class="small">
+Decision generated from independent RSSI observations from:
+</div>
+
+<br>
+
+<div class="small">
+● ESP32 LEFT<br>
+● ESP32 CENTER<br>
+● ESP32 RIGHT
+</div>
+
+<br>
+
+<div id="decisionText"
+class="green"
+style="font-weight:bold;">
+CENTERLINE CONFIRMED
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+<footer>
+
+Runway Alignment Guidance System • Mini ILS Simulation<br>
+3 ESP32 Network Nodes • RSSI Fingerprinting • Localizer Guidance
+
+</footer>
+
+
+<script>
+
+/* =========================================================
+   RUNWAY ALIGNMENT GUIDANCE SYSTEM
+   FRONT-END SIMULATION
+   ========================================================= */
+
+
+/* ---------------------------------------------------------
+   CONFIGURATION
+   --------------------------------------------------------- */
+
+const CONFIG = {
+
+    API_BASE_URL: "",
+
+    UPDATE_INTERVAL: 1000,
+
+    RUNWAY_HEADING: 0,
+
+    MERIDIAN: 0,
+
+    ENABLE_SIMULATION: true
+
+};
+
+
+/* ---------------------------------------------------------
+   DATA
+   --------------------------------------------------------- */
+
+let history = [];
+
+let state = {
+
+    leftRSSI: -61,
+
+    centerRSSI: -57,
+
+    rightRSSI: -65,
+
+    leftAngle: -4.2,
+
+    centerAngle: 0.8,
+
+    rightAngle: 5.1,
+
+    distance: 80,
+
+    heading: 2,
+
+    meridian: 0,
+
+    alignment: "center",
+
+    confidence: 94
+
+};
+
+
+/* ---------------------------------------------------------
+   CANVAS
+   --------------------------------------------------------- */
+
+const canvas = document.getElementById("rssiChart");
+
+const ctx = canvas.getContext("2d");
+
+
+function resizeCanvas(){
+
+    const rect = canvas.getBoundingClientRect();
+
+    canvas.width = rect.width * devicePixelRatio;
+
+    canvas.height = rect.height * devicePixelRatio;
+
+    ctx.scale(devicePixelRatio,devicePixelRatio);
+
+    drawChart();
+
+}
+
+
+window.addEventListener("resize",resizeCanvas);
+
+
+/* ---------------------------------------------------------
+   RSSI TO BAR
+   --------------------------------------------------------- */
+
+function rssiToPercent(rssi){
+
+    let p = ((rssi + 100) / 60) * 100;
+
+    return Math.max(0,Math.min(100,p));
+
+}
+
+
+/* ---------------------------------------------------------
+   FORMAT TIME
+   --------------------------------------------------------- */
+
+function timeNow(){
+
+    return new Date().toLocaleTimeString();
+
+}
+
+
+/* ---------------------------------------------------------
+   RANDOM SIMULATION
+   --------------------------------------------------------- */
+
+function simulateData(){
+
+    if(!document.getElementById("simulationToggle").checked){
+
+        return;
+
+    }
+
+
+    /*
+       Random walk creates realistic-looking RSSI changes.
+    */
+
+    state.leftRSSI += (Math.random()-.5)*3;
+
+    state.centerRSSI += (Math.random()-.5)*3;
+
+    state.rightRSSI += (Math.random()-.5)*3;
+
+
+    state.leftRSSI = Math.max(-85,Math.min(-40,state.leftRSSI));
+
+    state.centerRSSI = Math.max(-85,Math.min(-40,state.centerRSSI));
+
+    state.rightRSSI = Math.max(-85,Math.min(-40,state.rightRSSI));
+
+
+    /*
+       Occasionally simulate aircraft drift.
+    */
+
+    if(Math.random() < 0.08){
+
+        const modes = ["left","center","right"];
+
+        state.alignment =
+            modes[Math.floor(Math.random()*modes.length)];
+
+    }
+
+
+    if(state.alignment === "center"){
+
+        state.centerRSSI += 2;
+
+        state.leftAngle = -3 + Math.random()*1.5;
+
+        state.centerAngle = -.8 + Math.random()*1.6;
+
+        state.rightAngle = 3 + Math.random()*1.5;
+
+    }
+
+
+    if(state.alignment === "left"){
+
+        state.leftRSSI += 5;
+
+        state.centerRSSI -= 1;
+
+        state.leftAngle = -.8 + Math.random()*1.2;
+
+        state.centerAngle = -4 + Math.random()*1.5;
+
+        state.rightAngle = 5 + Math.random()*2;
+
+    }
+
+
+    if(state.alignment === "right"){
+
+        state.rightRSSI += 5;
+
+        state.centerRSSI -= 1;
+
+        state.leftAngle = -5 - Math.random()*1.5;
+
+        state.centerAngle = 4 + Math.random()*1.5;
+
+        state.rightAngle = .5 + Math.random()*1.2;
+
+    }
+
+
+    state.distance += (Math.random()-.5)*2;
+
+    state.distance = Math.max(30,Math.min(150,state.distance));
+
+
+    state.heading += (Math.random()-.5)*1.5;
+
+    state.heading = Math.max(-10,Math.min(10,state.heading));
+
+
+    state.confidence = Math.round(
+        88 + Math.random()*10
+    );
+
+}
+
+
+/* ---------------------------------------------------------
+   UPDATE UI
+   --------------------------------------------------------- */
+
+function updateUI(){
+
+
+    document.getElementById("leftRSSI").textContent =
+        Math.round(state.leftRSSI) + " dBm";
+
+    document.getElementById("centerRSSI").textContent =
+        Math.round(state.centerRSSI) + " dBm";
+
+    document.getElementById("rightRSSI").textContent =
+        Math.round(state.rightRSSI) + " dBm";
+
+
+    document.getElementById("fpLeft").textContent =
+        Math.round(state.leftRSSI);
+
+    document.getElementById("fpCenter").textContent =
+        Math.round(state.centerRSSI);
+
+    document.getElementById("fpRight").textContent =
+        Math.round(state.rightRSSI);
+
+
+    document.getElementById("leftBar").style.width =
+        rssiToPercent(state.leftRSSI) + "%";
+
+    document.getElementById("centerBar").style.width =
+        rssiToPercent(state.centerRSSI) + "%";
+
+    document.getElementById("rightBar").style.width =
+        rssiToPercent(state.rightRSSI) + "%";
+
+
+    document.getElementById("leftAngle").textContent =
+        state.leftAngle.toFixed(1) + "°";
+
+    document.getElementById("centerAngle").textContent =
+        state.centerAngle.toFixed(1) + "°";
+
+    document.getElementById("rightAngle").textContent =
+        state.rightAngle.toFixed(1) + "°";
+
+
+    document.getElementById("leftDistance").textContent =
+        Math.round(state.distance) + " m";
+
+    document.getElementById("centerDistance").textContent =
+        Math.round(state.distance-2) + " m";
+
+    document.getElementById("rightDistance").textContent =
+        Math.round(state.distance+3) + " m";
+
+
+    const avg =
+        (state.leftRSSI +
+         state.centerRSSI +
+         state.rightRSSI) / 3;
+
+
+    document.getElementById("avgRSSI").textContent =
+        Math.round(avg) + " dBm";
+
+
+    document.getElementById("confidence").textContent =
+        state.confidence + "%";
+
+
+    document.getElementById("headingValue").textContent =
+        formatAngle(state.heading);
+
+
+    document.getElementById("runwayHeading").textContent =
+        formatAngle(state.heading);
+
+
+    document.getElementById("meridianValue").textContent =
+        formatAngle(state.meridian);
+
+
+    const lateral =
+        Math.abs(state.centerAngle);
+
+
+    document.getElementById("lateralError").textContent =
+        lateral.toFixed(1) + "°";
+
+    document.getElementById("angleLateral").textContent =
+        lateral.toFixed(1) + "°";
+
+
+    document.getElementById("localizerAngle").textContent =
+        state.centerAngle.toFixed(1) + "°";
+
+
+    document.getElementById("meridianOffset").textContent =
+        ((state.heading-state.meridian+360)%360).toFixed(1) + "°";
+
+
+    updateAlignment();
+
+    updateFingerprint();
+
+    updateMap();
+
+    updateAgreement();
+
+    updateChart();
+
+}
+
+
+/* ---------------------------------------------------------
+   FORMAT ANGLE
+   --------------------------------------------------------- */
+
+function formatAngle(value){
+
+    let n = Math.round(value);
+
+    if(n < 0){
+
+        n = 360 + n;
+
+    }
+
+    return String(n).padStart(3,"0") + "°";
+
+}
+
+
+/* ---------------------------------------------------------
+   ALIGNMENT
+   --------------------------------------------------------- */
+
+function updateAlignment(){
+
+    const text =
+        document.getElementById("alignmentText");
+
+    const main =
+        document.getElementById("alignmentValue");
+
+    const sub =
+        document.getElementById("alignmentSub");
+
+    const aircraft =
+        document.getElementById("aircraftIndicator");
+
+
+    if(state.alignment === "center"){
+
+        text.textContent = "ON CENTERLINE";
+
+        main.textContent = "ON CENTERLINE";
+
+        text.className = "alignment-text green";
+
+        main.className = "big-value green";
+
+        sub.textContent =
+            "Stable runway approach";
+
+        aircraft.style.left = "50%";
+
+        aircraft.style.top = "50%";
+
+        document.getElementById("buzzerState").textContent =
+            "READY";
+
+        document.getElementById("buzzerState").className =
+            "stat-value green";
+
+    }
+
+
+    if(state.alignment === "left"){
+
+        text.textContent = "LEFT DRIFT";
+
+        main.textContent = "LEFT DRIFT";
+
+        text.className = "alignment-text blue";
+
+        main.className = "big-value blue";
+
+        sub.textContent =
+            "Aircraft is left of runway centerline";
+
+        aircraft.style.left = "30%";
+
+        aircraft.style.top = "50%";
+
+        document.getElementById("buzzerState").textContent =
+            "LEFT ALERT";
+
+        document.getElementById("buzzerState").className =
+            "stat-value blue";
+
+    }
+
+
+    if(state.alignment === "right"){
+
+        text.textContent = "RIGHT DRIFT";
+
+        main.textContent = "RIGHT DRIFT";
+
+        text.className = "alignment-text red";
+
+        main.className = "big-value red";
+
+        sub.textContent =
+            "Aircraft is right of runway centerline";
+
+        aircraft.style.left = "70%";
+
+        aircraft.style.top = "50%";
+
+        document.getElementById("buzzerState").textContent =
+            "RIGHT ALERT";
+
+        document.getElementById("buzzerState").className =
+            "stat-value red";
+
+    }
+
+}
+
+
+/* ---------------------------------------------------------
+   RSSI FINGERPRINT
+   --------------------------------------------------------- */
+
+function updateFingerprint(){
+
+    const values = [
+
+        state.leftRSSI,
+
+        state.centerRSSI,
+
+        state.rightRSSI
+
+    ];
+
+
+    const max = Math.max(...values);
+
+
+    let pattern;
+
+
+    if(max === state.centerRSSI){
+
+        pattern = "CENTER DOMINANT";
+
+    }
+
+    else if(max === state.leftRSSI){
+
+        pattern = "LEFT DOMINANT";
+
+    }
+
+    else{
+
+        pattern = "RIGHT DOMINANT";
+
+    }
+
+
+    document.getElementById("fingerprintPattern")
+        .textContent = pattern;
+
+
+    const difference =
+        Math.max(...values)-Math.min(...values);
+
+
+    document.getElementById("rssiDifference")
+        .textContent =
+        Math.abs(difference).toFixed(1) + " dB";
+
+}
+
+
+/* ---------------------------------------------------------
+   NODE AGREEMENT
+   --------------------------------------------------------- */
+
+function updateAgreement(){
+
+    let agreement = 92 + Math.random()*7;
+
+    agreement = Math.round(agreement);
+
+
+    document.getElementById("agreementScore")
+        .textContent = agreement + "%";
+
+
+    document.getElementById("agreementProgress")
+        .style.width = agreement + "%";
+
+
+    document.getElementById("nodeAgreement")
+        .textContent = "3 / 3";
+
+
+    document.getElementById("decisionText")
+        .textContent =
+        state.alignment === "center"
+        ? "CENTERLINE CONFIRMED"
+        : state.alignment === "left"
+        ? "LEFT DRIFT CONFIRMED"
+        : "RIGHT DRIFT CONFIRMED";
+
+}
+
+
+/* ---------------------------------------------------------
+   RUNWAY MAP
+   --------------------------------------------------------- */
+
+function updateMap(){
+
+    const aircraft =
+        document.getElementById("aircraftMap");
+
+
+    if(state.alignment === "center"){
+
+        aircraft.style.left = "50%";
+
+    }
+
+    else if(state.alignment === "left"){
+
+        aircraft.style.left = "43%";
+
+    }
+
+    else{
+
+        aircraft.style.left = "57%";
+
+    }
+
+
+    const vertical =
+        15 + ((150-state.distance)/120)*60;
+
+
+    aircraft.style.top =
+        Math.max(10,Math.min(75,vertical)) + "%";
+
+}
+
+
+/* ---------------------------------------------------------
+   CHART
+   --------------------------------------------------------- */
+
+function addHistory(){
+
+    history.push({
+
+        left:state.leftRSSI,
+
+        center:state.centerRSSI,
+
+        right:state.rightRSSI,
+
+        time:new Date()
+
+    });
+
+
+    if(history.length > 60){
+
+        history.shift();
+
+    }
+
+}
+
+
+function drawChart(){
+
+    const rect =
+        canvas.getBoundingClientRect();
+
+    const width = rect.width;
+
+    const height = rect.height;
+
+
+    ctx.clearRect(0,0,width,height);
+
+
+    /* Background grid */
+
+    ctx.strokeStyle = "rgba(255,255,255,.07)";
+
+    ctx.lineWidth = 1;
+
+
+    for(let y=0;y<=height;y+=40){
+
+        ctx.beginPath();
+
+        ctx.moveTo(0,y);
+
+        ctx.lineTo(width,y);
+
+        ctx.stroke();
+
+    }
+
+
+    for(let x=0;x<=width;x+=60){
+
+        ctx.beginPath();
+
+        ctx.moveTo(x,0);
+
+        ctx.lineTo(x,height);
+
+        ctx.stroke();
+
+    }
+
+
+    if(history.length < 2){
+
+        return;
+
+    }
+
+
+    const minRSSI = -90;
+
+    const maxRSSI = -35;
+
+
+    function plot(key){
+
+        ctx.beginPath();
+
+        ctx.lineWidth = 2;
+
+
+        if(key === "left"){
+
+            ctx.strokeStyle = "#45a3ff";
+
+        }
+
+        if(key === "center"){
+
+            ctx.strokeStyle = "#25e39a";
+
+        }
+
+        if(key === "right"){
+
+            ctx.strokeStyle = "#ff5570";
+
+        }
+
+
+        history.forEach((item,index)=>{
+
+            const x =
+                index/(history.length-1)*width;
+
+
+            const value =
+                item[key];
+
+
+            const y =
+                height -
+                ((value-minRSSI)/
+                (maxRSSI-minRSSI))*height;
+
+
+            if(index===0){
+
+                ctx.moveTo(x,y);
+
+            }
+
+            else{
+
+                ctx.lineTo(x,y);
+
+            }
+
+        });
+
+
+        ctx.stroke();
+
+    }
+
+
+    plot("left");
+
+    plot("center");
+
+    plot("right");
+
+
+    /* Axis labels */
+
+    ctx.fillStyle = "#8fa6c1";
+
+    ctx.font = "10px Arial";
+
+    ctx.fillText("-35 dBm",5,12);
+
+    ctx.fillText("-60 dBm",5,height/2);
+
+    ctx.fillText("-90 dBm",5,height-5);
+
+}
+
+
+/* ---------------------------------------------------------
+   LOGGING
+   --------------------------------------------------------- */
+
+function addLog(node,message,status="OK"){
+
+    const log =
+        document.getElementById("log");
+
+
+    const row =
+        document.createElement("div");
+
+    row.className = "log-row";
+
+
+    row.innerHTML = `
+
+        <div class="log-time">
+            ${timeNow()}
+        </div>
+
+        <div class="log-node">
+            ${node}
+        </div>
+
+        <div class="log-message">
+            ${message}
+        </div>
+
+        <div class="log-status green">
+            ${status}
+        </div>
+
+    `;
+
+
+    log.prepend(row);
+
+
+    while(log.children.length > 50){
+
+        log.removeChild(log.lastChild);
+
+    }
+
+}
+
+
+/* ---------------------------------------------------------
+   FILTER
+   --------------------------------------------------------- */
+
+function applyFilters(){
+
+    const meridian =
+        document.getElementById("meridianFilter").value;
+
+    const alignment =
+        document.getElementById("alignmentFilter").value;
+
+    const rssi =
+        document.getElementById("rssiFilter").value;
+
+    const node =
+        document.getElementById("nodeFilter").value;
+
+
+    console.log({
+
+        meridian,
+
+        alignment,
+
+        rssi,
+
+        node
+
+    });
+
+
+    addLog(
+        "SYSTEM",
+        `Filter updated: Meridian=${meridian}, Alignment=${alignment}, RSSI=${rssi}, Node=${node}`,
+        "FILTER"
+    );
+
+}
+
+
+/* ---------------------------------------------------------
+   OPTIONAL ESP32 API
+   --------------------------------------------------------- */
+
+async function fetchESP32Data(){
+
+    if(!CONFIG.API_BASE_URL){
+
+        return;
+
+    }
+
+
+    try{
+
+        const response =
+            await fetch(CONFIG.API_BASE_URL +
+            "/api/status");
+
+
+        const data =
+            await response.json();
+
+
+        /*
+           Expected JSON:
+
+           {
+             "left": {
+                "rssi": -61,
+                "angle": -4.2
+             },
+
+             "center": {
+                "rssi": -57,
+                "angle": 0.8
+             },
+
+             "right": {
+                "rssi": -65,
+                "angle": 5.1
+             },
+
+             "distance": 80,
+             "heading": 2,
+             "meridian": 0,
+             "alignment": "center",
+             "confidence": 94
+           }
+        */
+
+
+        if(data.left){
+
+            state.leftRSSI = data.left.rssi;
+
+            state.leftAngle = data.left.angle;
+
+        }
+
+
+        if(data.center){
+
+            state.centerRSSI = data.center.rssi;
+
+            state.centerAngle = data.center.angle;
+
+        }
+
+
+        if(data.right){
+
+            state.rightRSSI = data.right.rssi;
+
+            state.rightAngle = data.right.angle;
+
+        }
+
+
+        if(data.distance !== undefined){
+
+            state.distance = data.distance;
+
+        }
+
+
+        if(data.heading !== undefined){
+
+            state.heading = data.heading;
+
+        }
+
+
+        if(data.meridian !== undefined){
+
+            state.meridian = data.meridian;
+
+        }
+
+
+        if(data.alignment){
+
+            state.alignment = data.alignment;
+
+        }
+
+
+        if(data.confidence){
+
+            state.confidence = data.confidence;
+
+        }
+
+
+    }
+
+    catch(error){
+
+        addLog(
+            "SYSTEM",
+            "ESP32 API connection unavailable",
+            "ERROR"
+        );
+
+    }
+
+}
+
+
+/* ---------------------------------------------------------
+   MAIN UPDATE LOOP
+   --------------------------------------------------------- */
+
+function updateSystem(){
+
+    if(CONFIG.API_BASE_URL){
+
+        fetchESP32Data();
+
+    }
+
+
+    if(document.getElementById("simulationToggle").checked){
+
+        simulateData();
+
+    }
+
+
+    addHistory();
+
+    updateUI();
+
+
+    document.getElementById("lastUpdate")
+        .textContent = timeNow();
+
+
+    drawChart();
+
+
+    /*
+       Generate occasional logs
+    */
+
+    if(Math.random() < .35){
+
+        addLog(
+            "ESP32-C",
+            `Alignment=${state.alignment.toUpperCase()} | RSSI=${Math.round(state.centerRSSI)} dBm`,
+            "OK"
+        );
+
+    }
+
+}
+
+
+/* ---------------------------------------------------------
+   INITIAL LOGS
+   --------------------------------------------------------- */
+
+addLog(
+    "SYSTEM",
+    "Mini ILS dashboard initialized",
+    "READY"
+);
+
+addLog(
+    "ESP32-L",
+    "Left runway node connected",
+    "ONLINE"
+);
+
+addLog(
+    "ESP32-C",
+    "Center guidance node connected",
+    "ONLINE"
+);
+
+addLog(
+    "ESP32-R",
+    "Right runway node connected",
+    "ONLINE"
+);
+
+addLog(
+    "SYSTEM",
+    "RSSI fingerprinting engine started",
+    "ACTIVE"
+);
+
+
+/* ---------------------------------------------------------
+   START
+   --------------------------------------------------------- */
+
+resizeCanvas();
+
+updateUI();
+
+setInterval(
+    updateSystem,
+    CONFIG.UPDATE_INTERVAL
+);
+
+</script>
+
+</body>
+</html>
